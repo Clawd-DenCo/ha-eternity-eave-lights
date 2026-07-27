@@ -1,0 +1,17 @@
+{
+  "config": {
+    "abort": {
+      "already_configured": "This Eternity controller is already configured.",
+      "no_supported_devices": "No compatible Eternity controller was found in a loaded official Tuya integration."
+    },
+    "step": {
+      "user": {
+        "data": {
+          "device": "Eternity controller"
+        },
+        "description": "Select the controller that should receive full colour and brightness support.",
+        "title": "Select controller"
+      }
+    }
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "domain": "eternity_eave_lights",
+  "name": "Eternity Eave Lights",
+  "codeowners": [
+    "@Clawd-DenCo"
+  ],
+  "config_flow": true,
+  "dependencies": [
+    "tuya"
+  ],
+  "documentation": "https://github.com/Clawd-DenCo/ha-eternity-eave-lights",
+  "integration_type": "device",
+  "iot_class": "cloud_push",
+  "version": "0.1.0"
+}
