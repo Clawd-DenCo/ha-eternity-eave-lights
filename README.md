@@ -9,6 +9,12 @@ but publishes colour and brightness through a product-specific composite
 entity. This integration reuses the authenticated official Tuya connection and
 adds a second light entity with HS colour and brightness controls.
 
+The controller does not report its composite colour datapoint after writes.
+The companion therefore retains the last colour and brightness commanded
+through Home Assistant and restores that state after Home Assistant restarts.
+Set the desired normal state once through the companion entity before relying
+on automations that must restore the previous colour.
+
 ## Requirements
 
 - Home Assistant 2026.7.4 or newer

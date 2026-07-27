@@ -66,3 +66,29 @@ def encode_control_data(value: dict[str, Any]) -> str:
         f"{int(normalized.get('bright', 0)):04X}"
         f"{int(normalized.get('temperature', 0)):04X}"
     )
+
+
+def control_from_light_values(
+    brightness: int,
+    hs_color: tuple[float, float] | list[float],
+    current: dict[str, Any] | None = None,
+) -> dict[str, int | str]:
+    """Build Tuya control data from Home Assistant light values."""
+    control = decode_control_data(
+        current
+        or {
+            "change_mode": "direct",
+            "h": 0,
+            "s": 0,
+            "v": 255,
+            "bright": 1000,
+            "temperature": 0,
+        }
+    )
+    hue, saturation = hs_color
+    normalized_brightness = _bounded_int(brightness, 0, 255)
+    control["h"] = _bounded_int(hue, 0, 360)
+    control["s"] = _bounded_int(saturation * 255 / 100, 0, 255)
+    control["v"] = normalized_brightness
+    control["bright"] = round(normalized_brightness * 1000 / 255)
+    return control

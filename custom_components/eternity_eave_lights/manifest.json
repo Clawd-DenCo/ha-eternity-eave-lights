@@ -11,5 +11,5 @@
   "documentation": "https://github.com/Clawd-DenCo/ha-eternity-eave-lights",
   "integration_type": "device",
   "iot_class": "cloud_push",
-  "version": "0.1.0"
+  "version": "0.1.1"
 }

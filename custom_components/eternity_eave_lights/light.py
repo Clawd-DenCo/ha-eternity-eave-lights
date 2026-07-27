@@ -13,9 +13,10 @@ from homeassistant.components.light import (
 from homeassistant.components.tuya.entity import TuyaEntity
 from homeassistant.helpers.entity import EntityDescription
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
+from homeassistant.helpers.restore_state import RestoreEntity
 
 from . import EternityConfigEntry
-from .codec import decode_control_data
+from .codec import control_from_light_values, decode_control_data
 from .const import DP_CONTROL, DP_POWER
 
 
@@ -27,7 +28,7 @@ async def async_setup_entry(
     async_add_entities([EternityEaveLight(data.device, data.manager)])
 
 
-class EternityEaveLight(TuyaEntity, LightEntity):
+class EternityEaveLight(TuyaEntity, LightEntity, RestoreEntity):
     """Control the composite colour datapoint through official Tuya."""
 
     _attr_name = "Full Color"
@@ -43,12 +44,30 @@ class EternityEaveLight(TuyaEntity, LightEntity):
                 name="Full Color",
             ),
         )
+        self._control_cache: dict[str, int | str] = {}
+
+    async def async_added_to_hass(self) -> None:
+        """Restore the last commanded write-only control state."""
+        await super().async_added_to_hass()
+        if self._control():
+            return
+        previous = await self.async_get_last_state()
+        if previous is None:
+            return
+        brightness = previous.attributes.get(ATTR_BRIGHTNESS)
+        hs_color = previous.attributes.get(ATTR_HS_COLOR)
+        if brightness is None or hs_color is None:
+            return
+        self._control_cache = control_from_light_values(brightness, hs_color)
 
     def _control(self) -> dict[str, int | str]:
         try:
-            return decode_control_data(self.device.status.get(DP_CONTROL))
+            control = decode_control_data(self.device.status.get(DP_CONTROL))
         except (TypeError, ValueError):
-            return {}
+            control = {}
+        if control:
+            self._control_cache = control
+        return dict(self._control_cache)
 
     @property
     def is_on(self) -> bool:
@@ -109,6 +128,9 @@ class EternityEaveLight(TuyaEntity, LightEntity):
                 {"code": DP_CONTROL, "value": control}
             )
         await self._async_send_commands(commands)
+        if ATTR_HS_COLOR in kwargs or ATTR_BRIGHTNESS in kwargs:
+            self._control_cache = dict(control)
+            self.async_write_ha_state()
 
     async def async_turn_off(self, **kwargs: Any) -> None:
         """Turn the controller off."""

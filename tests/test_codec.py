@@ -81,6 +81,26 @@ class CodecTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "21 hex characters"):
             codec.decode_control_data("0123")
 
+    def test_home_assistant_values_convert_to_control_data(self) -> None:
+        self.assertEqual(
+            codec.control_from_light_values(128, (60, 100)),
+            {
+                "change_mode": "direct",
+                "h": 60,
+                "s": 255,
+                "v": 128,
+                "bright": 502,
+                "temperature": 0,
+            },
+        )
+
+    def test_home_assistant_values_are_bounded(self) -> None:
+        converted = codec.control_from_light_values(999, (500, -20))
+        self.assertEqual(converted["h"], 360)
+        self.assertEqual(converted["s"], 0)
+        self.assertEqual(converted["v"], 255)
+        self.assertEqual(converted["bright"], 1000)
+
 
 if __name__ == "__main__":
     unittest.main()
