@@ -2,14 +2,14 @@
   "config": {
     "abort": {
       "already_configured": "This Eternity controller is already configured.",
-      "no_supported_devices": "No compatible Eternity controller was found in a loaded official Tuya integration."
+      "no_supported_devices": "No compatible Eternity controller was found in tuya-local."
     },
     "step": {
       "user": {
         "data": {
           "device": "Eternity controller"
         },
-        "description": "Select the controller that should receive full colour and brightness support.",
+        "description": "Select an existing local Eternity controller. The existing connection is shared; no cloud account or extra local key is needed.",
         "title": "Select controller"
       }
     }

@@ -1,43 +1,72 @@
-"""Eternity Eave Lights companion for the official Tuya integration."""
-
-from __future__ import annotations
-
-from homeassistant.config_entries import ConfigEntry
+"""Local Eternity companion, sharing the existing tuya-local connection."""
+from datetime import timedelta
+import asyncio
 from homeassistant.const import Platform
-from homeassistant.core import HomeAssistant
-from homeassistant.exceptions import ConfigEntryNotReady
+from homeassistant.exceptions import ConfigEntryNotReady, HomeAssistantError
+from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
+from homeassistant.helpers.storage import Store
+from .local_codec import decode
 
-from .const import (
-    CONF_DEVICE_ID,
-    CONF_TUYA_ENTRY_ID,
-    EternityRuntimeData,
-)
+PLATFORMS = [Platform.LIGHT, Platform.SWITCH, Platform.SELECT]
 
-PLATFORMS = [Platform.LIGHT]
+class EternityCoordinator(DataUpdateCoordinator):
+    def __init__(self, hass, entry):
+        import logging
+        super().__init__(hass, logging.getLogger(__name__), name='Eternity', update_interval=timedelta(seconds=2))
+        self.entry = entry
+        self.lock = asyncio.Lock()
+        self.store = Store(hass, 1, "eternity_programs_" + entry.entry_id)
+        self.programs = {}
 
-type EternityConfigEntry = ConfigEntry[EternityRuntimeData]
+    def device(self):
+        data = self.hass.data.get('tuya_local', {}).get(self.entry.data['device_id'], {})
+        device = data.get('device')
+        if device is None:
+            raise ConfigEntryNotReady('Matching tuya-local controller is not loaded')
+        return device
 
+    def reported(self):
+        # get_property overlays pending writes. Never mistake that for read-back.
+        return {k: v for k, v in self.device()._cached_state.items() if k in ('20','26','104','106')}
 
-async def async_setup_entry(
-    hass: HomeAssistant, entry: EternityConfigEntry
-) -> bool:
-    """Set up a configured Eternity controller."""
-    tuya_entry = hass.config_entries.async_get_entry(entry.data[CONF_TUYA_ENTRY_ID])
-    if tuya_entry is None or tuya_entry.runtime_data is None:
-        raise ConfigEntryNotReady("The selected official Tuya entry is not loaded")
+    async def _async_update_data(self):
+        return self.reported()
 
-    manager = tuya_entry.runtime_data.manager
-    device = manager.device_map.get(entry.data[CONF_DEVICE_ID])
-    if device is None:
-        raise ConfigEntryNotReady("The selected Tuya device is unavailable")
+    async def capture(self, name):
+        name = name.strip()
+        if not name or len(name) > 80:
+            raise HomeAssistantError("Program name must contain 1 to 80 characters")
+        state = self.reported()
+        decode(state.get("106"))
+        self.programs[name] = {k:v for k,v in state.items() if k in ("20","104","106")}
+        await self.store.async_save(self.programs)
+        await self.async_request_refresh()
 
-    entry.runtime_data = EternityRuntimeData(manager=manager, device=device)
+    async def command(self, props):
+        async with self.lock:
+            await self.device().async_set_properties(props)
+            for _ in range(40):
+                await asyncio.sleep(.25)
+                state = self.reported()
+                if all(state.get(k) == v for k,v in props.items()):
+                    await self.async_request_refresh()
+                    return
+            await self.async_request_refresh()
+            raise HomeAssistantError('Controller did not report the requested values; inspect lights before retrying')
+
+async def async_setup_entry(hass, entry):
+    coordinator = EternityCoordinator(hass, entry)
+    try:
+        decode(coordinator.reported().get('106'))
+    except ValueError as err:
+        raise ConfigEntryNotReady('No valid local mode reported') from err
+    coordinator.programs = await coordinator.store.async_load() or {}
+    if not coordinator.programs:
+        await coordinator.capture("Original device program")
+    entry.runtime_data = coordinator
+    await coordinator.async_config_entry_first_refresh()
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     return True
 
-
-async def async_unload_entry(
-    hass: HomeAssistant, entry: EternityConfigEntry
-) -> bool:
-    """Unload an Eternity controller."""
+async def async_unload_entry(hass, entry):
     return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)

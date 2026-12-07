@@ -1,35 +1,68 @@
 # Eternity Eave Lights
 
-A Home Assistant companion integration for Eternity Eave Lights connected
-through Home Assistant's official Tuya integration.
+Home Assistant local companion for Enbrighten Eternity controllers, using an
+existing **tuya-local** connection. No second LAN socket, cloud login or copied
+local key is required. Version 0.2 replaces the old cloud-only companion.
 
-The affected controller exposes power as the standard `switch_led` datapoint,
-but publishes colour and brightness through a product-specific composite
-`control_data` datapoint. Home Assistant therefore creates an on/off-only
-entity. This integration reuses the authenticated official Tuya connection and
-adds a second light entity with HS colour and brightness controls.
+## Controls
 
-The controller does not report its composite colour datapoint after writes.
-The companion therefore retains the last colour and brightness commanded
-through Home Assistant and restores that state after Home Assistant restarts.
-Set the desired normal state once through the companion entity before relying
-on automations that must restore the previous colour.
+- RGB colour and brightness for the verified Eternity solid-colour format.
+- Brightness changes preserve an existing scene's entire mode/colour tail.
+- Per-lamp enable switches sized from the device's reported mask (not fixed at 24).
+- Persistent named program capture and exact replay of mode, lamp mask and power.
+- Program selection through a select entity or light effects dropdown.
 
-## Requirements
+Choose a scene in the vendor app, then call `eternity_eave_lights.capture_program`
+on the companion light with a `name`. The saved program appears in the selector.
+`eternity_eave_lights.apply_program` accepts a previously captured DP106 `program`
+string for automation. Keep household captures private.
 
-- Home Assistant 2026.7.4 or newer
-- The official Tuya integration configured and working
-- An Eternity Eave Lights device exposing `switch_led` and `control_data`
+## Installation and migration
 
-This is not a LocalTuya integration and does not require a device local key.
+Install `make-all/tuya-local` and configure the Eternity controller first (profile
+`enbrighten_eternity_eave_lights`). Install this repository through HACS, restart
+HA, then add **Eternity Eave Lights**. An existing v0.1 companion with the same
+device ID automatically uses the local device instead of a stale cloud entry;
+the light's unique ID is preserved. The official Tuya power entity is untouched.
 
-## Installation
+## State and compatibility
 
-Install the repository as a HACS custom integration, restart Home Assistant,
-then add **Eternity Eave Lights** from **Settings > Devices & services**.
-Select the Tuya device when prompted.
+The transport adapter depends on tuya-local's internal device cache and should
+be requalified after its upgrades. It deliberately excludes pending command
+values: writes must be echoed in the device cache within ten seconds or the
+service raises an error. This is protocol acknowledgement, not proof of physical
+colour. Camera checks are still required for hardware qualification.
 
-## Safety
+This is **not yet a claim of full vendor-app parity**. Arbitrary per-lamp RGB
+painting, undocumented effect identifiers/speed ranges and UI palette editing
+are not fabricated. Captured programs can be replayed losslessly; enable masks
+are independent of colour. Animated modes do not pretend to have one RGB colour.
 
-The existing official Tuya entity is not replaced. Removing this integration
-returns Home Assistant to the original power-only entity.
+## Tests
+
+`python3 -m unittest discover -s tests -v`
+
+Tests cover protocol codecs, bounded masks, lossless scene brightness, separation
+of pending and reported state, acknowledgement failure and persistent capture.
+Coordinator tests use a lightweight HA interface stub, not a complete HA runtime.
+
+## Rollback
+
+Keep a private copy of the previous custom component before deploying. Restore
+that directory and restart HA to revert. Neither integration removes the other
+Tuya control entities. Preserve the original reported program and lamp mask
+before physical tests and replay them afterwards.
+
+## Qualification status (development build)
+
+Direct hardware checks on an Eternity controller verified full-brightness red
+and blue, scene-preserving dimming, a single lamp-mask bit change, and exact
+restoration of the original program, mask and power. Camera snapshots confirmed
+red, blue and the restored multicolour program. The legacy light identity also
+survived restart. Twenty-one offline tests pass.
+
+This is a development build, not a full-parity release. An initial mid-brightness
+solid command failed strict acknowledgement and is under investigation; do not
+assume all brightness/colour combinations are qualified. A controller echo is
+not a calibrated luminance measurement. Per-lamp physical index calibration,
+arbitrary per-lamp RGB and effect editing remain unfinished.

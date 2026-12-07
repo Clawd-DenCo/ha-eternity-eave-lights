@@ -1,0 +1,24 @@
+apply_program:
+  name: Apply Eternity program
+  description: Replay a complete DP106 mode string. Use captured device programs; undocumented effect identifiers are not invented.
+  target:
+    entity:
+      integration: eternity_eave_lights
+      domain: light
+  fields:
+    program:
+      required: true
+      selector:
+        text:
+capture_program:
+  name: Save current Eternity program
+  description: Save reported program, lamp mask and power for exact local replay. Select a scene in the app first, then capture it here.
+  target:
+    entity:
+      integration: eternity_eave_lights
+      domain: light
+  fields:
+    name:
+      required: true
+      selector:
+        text:
