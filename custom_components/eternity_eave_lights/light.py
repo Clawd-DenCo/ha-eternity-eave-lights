@@ -44,7 +44,7 @@ class EternityLight(CoordinatorEntity, LightEntity):
         except ValueError: return None
     @property
     def extra_state_attributes(self):
-        return {'program': self.coordinator.data.get('106'), 'lamp_mask': self.coordinator.data.get('104'), 'state_source':'device_reported', 'palette':decode(self.coordinator.data.get('106'))['palette'], 'effect_speed_raw':decode(self.coordinator.data.get('106'))['speed'], 'native_effect':decode(self.coordinator.data.get('106'))['effect']}
+        return {'program': self.coordinator.data.get('106'), 'lamp_mask': self.coordinator.data.get('104'), 'state_source':'device_reported', 'palette':decode(self.coordinator.data.get('106'))['palette'], 'effect_speed_raw':decode(self.coordinator.data.get('106'))['speed'], 'native_effect':decode(self.coordinator.data.get('106'))['effect'], 'white_kelvin':decode(self.coordinator.data.get('106'))['white_kelvin']}
     async def async_capture_program(self, name):
         await self.coordinator.capture(name)
     async def async_apply_program(self, program):

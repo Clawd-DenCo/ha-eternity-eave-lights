@@ -25,7 +25,14 @@ EFFECTS = {'Blocking': 12,
  'Vibe': 17}
 
 # Exact app-paired records, not a proven RGBW model or Kelvin interpolation.
-WHITE_PRESETS = {2200: 'ff000000', 2700: '94004a20', 6000: '21308048'}
+WHITE_PRESETS = {
+    2200: 'ff000000',
+    2700: '94004a20',
+    3000: '6b20652b',
+    4000: '42147036',
+    5000: '311e7d44',
+    6000: '21308048',
+}
 
 
 def decode(raw):

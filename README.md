@@ -157,7 +157,7 @@ per-lamp enable masks, not necessarily arbitrary per-lamp RGB painting.
 ### White preset development (not yet deployed)
 
 Paired vendor-app temperature-only changes establish three exact opaque records:
-2200K, 2700K and 6000K. The source now includes a bounded
+2200K, 2700K, 3000K, 4000K, 5000K and 6000K. The source includes a bounded
 `eternity_eave_lights.set_white_preset` service with a `kelvin` selector for
 these captured values. It replaces the palette with one white record, retaining
 effect, speed, brightness, power and lamp mask. It does not select Solid, infer
@@ -172,5 +172,10 @@ calibration is active; no restart or competing light write was performed.
 animation/reconnect qualification remain unfinished. A saved HA program is
 not proof of a vendor-app Custom Template.
 
-The current source suite has **47 offline tests**, including eight white lookup
+The current source suite has **49 offline tests**, including ten white lookup
 and entity-contract tests. These do not establish service registration in live HA.
+
+All six named White preset records are now captured and source-tested. The
+reported `white_kelvin` attribute identifies an exact matched preset without
+inventing continuous colour-temperature support. Activation and physical replay
+remain pending while owner-assisted template calibration continues.

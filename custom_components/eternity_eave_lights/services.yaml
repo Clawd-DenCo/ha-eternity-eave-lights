@@ -69,5 +69,11 @@ set_white_preset:
               value: '2200'
             - label: 2700K
               value: '2700'
+            - label: 3000K
+              value: '3000'
+            - label: 4000K
+              value: '4000'
+            - label: 5000K
+              value: '5000'
             - label: 6000K
               value: '6000'

@@ -7,7 +7,7 @@ c = native.c
 
 class WhiteCodecTests(unittest.TestCase):
     def test_exact_app_records(self):
-        for kelvin, record in {2200: 'ff000000', 2700: '94004a20', 6000: '21308048'}.items():
+        for kelvin, record in {2200: 'ff000000', 2700: '94004a20', 3000: '6b20652b', 4000: '42147036', 5000: '311e7d44', 6000: '21308048'}.items():
             raw = c.white_preset('ff00000a03e80#0000ff00', kelvin)
             self.assertEqual(raw, 'ff00000a03e80#' + record)
             self.assertEqual(c.decode(raw)['white_kelvin'], kelvin)
@@ -22,7 +22,7 @@ class WhiteCodecTests(unittest.TestCase):
         self.assertEqual(c.decode(changed)['effect'], 'Vibe')
 
     def test_rejects_unobserved_values_without_interpolation(self):
-        for value in (3000, 4000, 5000, 2699, True, 2700.0, '2700', None):
+        for value in (0, 2199, 2699, 3500, 6001, True, 2700.0, '2700', None):
             with self.assertRaises(ValueError):
                 c.white_preset('ff00000a03e80#ff000000', value)
 
@@ -54,5 +54,20 @@ class WhiteServiceTests(unittest.IsolatedAsyncioTestCase):
         light, state = native.NativeLightTests.make(self)
         before = state.copy()
         with self.assertRaises(ValueError):
-            await light.async_set_white_preset(3000)
+            await light.async_set_white_preset(3500)
         self.assertEqual(state, before)
+
+    async def test_white_metadata_tracks_the_reported_preset(self):
+        light, state = native.NativeLightTests.make(self)
+        await light.async_set_white_preset(5000)
+        self.assertEqual(light.extra_state_attributes['white_kelvin'], 5000)
+        self.assertFalse(state['20'])
+        self.assertEqual(state['104'], '101')
+
+    async def test_every_named_preset_service_uses_its_exact_record(self):
+        light, state = native.NativeLightTests.make(self)
+        self.assertEqual(set(c.WHITE_PRESETS), {2200, 2700, 3000, 4000, 5000, 6000})
+        for kelvin, record in c.WHITE_PRESETS.items():
+            await light.async_set_white_preset(kelvin)
+            self.assertEqual(state['106'][12:], '0#' + record)
+            self.assertEqual(light.extra_state_attributes['white_kelvin'], kelvin)
