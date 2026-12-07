@@ -269,3 +269,13 @@ and must not be wired to a live HA service connection. Direct verification:
 checked at 320px/390px phone and 1280px desktop viewport sizes; the authenticated
 HA dashboard rendered the updated resource at 390px with no document overflow.
 These checks do not requalify physical lighting output.
+
+#### Text-encoding compatibility
+
+Typography in the card source uses ASCII-safe JavaScript Unicode escapes, so
+clients that decode a classic script as Windows-1252 cannot corrupt separators,
+apostrophes or range dashes. A source-byte regression test prevents reintroducing
+raw non-ASCII bytes. The synthetic browser suite also checks the rendered
+punctuation: **31 assertions passed under a deliberately Windows-1252 page and
+script response**, alongside **57 Python tests**. Use a new resource version
+when deploying this correction so clients fetch the corrected script.

@@ -13,6 +13,9 @@ async function runEternityCardTests() {
   const click=async b=>{b.click();await new Promise(r=>setTimeout(r,0));};
   const find=text=>[...card.shadowRoot.querySelectorAll("button")].find(b=>b.textContent===text);
   try {
+    assert(!/[\u00c2\u00e2\u20ac\u2122]/.test(card.shadowRoot.textContent),"No misdecoded punctuation");
+    assert(card.live.textContent.includes("\u00b7"),"Runtime separator preserved");
+    assert(card.shadowRoot.textContent.includes("controller\u2019s raw 10\u20131000"),"Runtime apostrophe and dash preserved");
     assert(card.effects.options.length===21,"21 effects");
     assert(card.lamps.children.length===56,"56 lamps");
     assert(card.level.value==="50","Brightness from device");

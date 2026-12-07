@@ -35,7 +35,7 @@ class EternityCard extends HTMLElement {
   }
   async run(fn, success = "Device verified the command.") {
     if (this.busy) return;
-    this.busy = true; this.feedback("Sending · waiting for device verification…", "pending"); this.update();
+    this.busy = true; this.feedback("Sending \u00b7 waiting for device verification\u2026", "pending"); this.update();
     try { await fn(); this.feedback(success, "success"); }
     catch (e) { this.feedback("Not completed: " + (e.message || String(e)), "error"); }
     finally { this.busy = false; this.update(); }
@@ -97,7 +97,7 @@ class EternityCard extends HTMLElement {
     this.levelText = this.node("span", "100%", slider, "value");
     this.level = this.node("input", undefined, slider);
     Object.assign(this.level,{type:"range",min:0,max:100,step:1,value:100}); this.level.setAttribute("aria-label","Brightness percent");
-    this.level.oninput = () => { this.levelDirty = true; this.levelText.textContent = this.level.value + "% · not applied"; };
+    this.level.oninput = () => { this.levelDirty = true; this.levelText.textContent = this.level.value + "% \u00b7 not applied"; };
     this.command("Apply brightness", async () => { await this.light({brightness:Math.round(Number(this.level.value)*255/100)}); this.levelDirty=false; }, br);
     const colour = this.group("Colour", "White and colour changes keep the current effect and power state.", content);
     const tabs = this.node("div", undefined, colour, "segments");
@@ -109,11 +109,11 @@ class EternityCard extends HTMLElement {
     for (const [kelvin,label,swatch] of [[2200,"Candle","#ffb45b"],[2700,"Warm","#ffce88"],[3000,"Soft","#ffdfaf"],[4000,"Neutral","#fff0d8"],[5000,"Daylight","#fff9ed"],[6000,"Cool","#e4f1ff"]]) {
       const b=this.command("",()=>this.call("set_white_preset",{kelvin}),whites);
       b.className="white"; const dot=this.node("span",undefined,b,"swatch"); dot.style.background=swatch; dot.setAttribute("aria-hidden","true");
-      this.node("span",label+" · "+kelvin+"K",b); b.dataset.kelvin=kelvin; this.whites.push(b);
+      this.node("span",label+" \u00b7 "+kelvin+"K",b); b.dataset.kelvin=kelvin; this.whites.push(b);
     }
     this.note("Six captured presets. Swatches are illustrative, not calibrated output.",this.whitePanel);
     this.rgbPanel=this.node("div",undefined,colour); this.rgbPanel.hidden=true;
-    this.note("Choose 1–6 colours in playback order. Edits stay here until applied; applying replaces white.",this.rgbPanel);
+    this.note("Choose 1\u20136 colours in playback order. Edits stay here until applied; applying replaces white.",this.rgbPanel);
     this.count=this.field("Number of colours",this.rgbPanel); for(let i=1;i<=6;i++)this.option(this.count,String(i));
     this.count.onchange=()=>this.updatePickers();
     const colours=this.node("div",undefined,this.rgbPanel,"colours");
@@ -131,17 +131,17 @@ class EternityCard extends HTMLElement {
     },paletteActions);
     this.command("Apply palette",()=>this.call("set_palette",{colours:this.pickers.slice(0,Number(this.count.value)).map(p=>[1,3,5].map(i=>parseInt(p.value.slice(i,i+2),16)))}),paletteActions,undefined,true);
     this.showColour("white"); this.updatePickers();
-    const effects=this.group("Effect & movement","Selecting an effect turns the lights on. Speed uses the controller’s raw 10–1000 scale.",content);
+    const effects=this.group("Effect & movement","Selecting an effect turns the lights on. Speed uses the controller\u2019s raw 10\u20131000 scale.",content);
     const er=this.node("div",undefined,effects,"row");
     this.effects=this.field("Effect",er);
     for(const e of ["Blocking","Chain","Chase","Collide","Drift","Fade Melt","Fade Shift","Flame","Lightning","Morph","Pulse","Shimmer","Shuffle","Solid","Stacking","Strobe","Thunderstorm","Twinkle","Wave","Wave Chase","Vibe"])this.option(this.effects,e);
     this.effects.onchange=()=>this.effectDirty=true;
     this.command("Apply effect",async()=>{await this.light({effect:this.effects.value});this.effectDirty=false;},er);
     const sr=this.node("div",undefined,effects,"row");sr.style.marginTop="14px";
-    this.speed=this.field("Speed · raw value",sr,"input");Object.assign(this.speed,{type:"number",min:10,max:1000,step:1});
+    this.speed=this.field("Speed \u00b7 raw value",sr,"input");Object.assign(this.speed,{type:"number",min:10,max:1000,step:1});
     this.speed.oninput=()=>this.speedDirty=true;
     this.command("Apply speed",async()=>{if(!this.speed.value||!Number.isInteger(Number(this.speed.value))||Number(this.speed.value)<10||Number(this.speed.value)>1000)throw Error("Enter a whole speed value from 10 to 1000.");await this.call("set_speed",{value:Number(this.speed.value)});this.speedDirty=false;},sr);
-    const templates=this.node("details",undefined,content);this.node("summary","Saved templates · Home Assistant",templates);
+    const templates=this.node("details",undefined,content);this.node("summary","Saved templates \u00b7 Home Assistant",templates);
     this.note("Saved here in Home Assistant, separate from the vendor app. Existing templates cannot be overwritten.",templates);
     const tr=this.node("div",undefined,templates,"row");this.templates=this.field("Template",tr);
     this.applyTemplate=this.command("Apply template",()=>this.call("apply_template",{name:this.templates.value}),tr);
@@ -169,7 +169,7 @@ class EternityCard extends HTMLElement {
   update() {
     if(!this._hass||!this.root)return;
     const s=this._hass.states[this.config.entity],a=s?.attributes||{},available=["on","off"].includes(s?.state);
-    const summary=[s?.state==="on"?"On":s?.state==="off"?"Off":"Unavailable",a.native_effect,a.white_kelvin?a.white_kelvin+"K":a.palette?.length?a.palette.length+" colours":null].filter(Boolean).join(" · ");
+    const summary=[s?.state==="on"?"On":s?.state==="off"?"Off":"Unavailable",a.native_effect,a.white_kelvin?a.white_kelvin+"K":a.palette?.length?a.palette.length+" colours":null].filter(Boolean).join(" \u00b7 ");
     this.live.textContent=summary;this.power.textContent=s?.state==="on"?"Turn off":"Turn on";this.power.setAttribute("aria-pressed",s?.state==="on");
     if(!this.levelDirty){this.level.value=Math.round((a.brightness??255)*100/255);this.levelText.textContent=this.level.value+"%";}
     if(!this.effectDirty&&a.native_effect)this.effects.value=a.native_effect;
