@@ -219,7 +219,11 @@ supported companion reload. The card resource was served byte-for-byte and its
 dashboard configuration read back from HA. Browser tests on a synthetic HA state
 covered White, ordered palette, template save/apply, visible command errors,
 21 effect choices, 56 lamp buttons and a 390px layout without horizontal overflow.
-These synthetic browser journeys are not a logged-in HA frontend end-to-end test.
+Subsequent authenticated HA dashboard journeys also passed White selection,
+ordered two-colour palette application, a scoped lamp toggle and saving/replaying
+a full-state HA template. Each physical journey used a fresh saved baseline and
+verified restoration in finally; frontend reported-state propagation was awaited.
+The live dashboard rendered at 390px without document horizontal overflow.
 
 The source suite now has **56 distinct offline tests** (lightweight HA stubs),
 including template replay, no-overwrite, validation and storage-failure contracts.
