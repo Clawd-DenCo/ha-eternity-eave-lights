@@ -7,7 +7,7 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 from homeassistant.helpers.storage import Store
 from .local_codec import decode
 
-PLATFORMS = [Platform.LIGHT, Platform.SWITCH, Platform.SELECT]
+PLATFORMS = [Platform.LIGHT, Platform.SWITCH, Platform.SELECT, Platform.NUMBER]
 
 class EternityCoordinator(DataUpdateCoordinator):
     def __init__(self, hass, entry):
@@ -42,17 +42,33 @@ class EternityCoordinator(DataUpdateCoordinator):
         await self.store.async_save(self.programs)
         await self.async_request_refresh()
 
+    async def _command_locked(self, props):
+        await self.device().async_set_properties(props)
+        for _ in range(40):
+            await asyncio.sleep(.25)
+            state = self.reported()
+            if all(state.get(k) == v for k, v in props.items()):
+                await self.async_request_refresh()
+                return
+        await self.async_request_refresh()
+        raise HomeAssistantError('Controller did not report the requested values; inspect lights before retrying')
+
     async def command(self, props):
         async with self.lock:
-            await self.device().async_set_properties(props)
-            for _ in range(40):
-                await asyncio.sleep(.25)
-                state = self.reported()
-                if all(state.get(k) == v for k,v in props.items()):
-                    await self.async_request_refresh()
-                    return
-            await self.async_request_refresh()
-            raise HomeAssistantError('Controller did not report the requested values; inspect lights before retrying')
+            await self._command_locked(props)
+
+    async def update_program(self, transform, power=None):
+        # Read-modify-write under the same lock as power, masks and replay.
+        async with self.lock:
+            try:
+                raw = transform(self.reported().get('106'))
+                decode(raw)
+            except ValueError as err:
+                raise HomeAssistantError(str(err)) from err
+            props = {'106': raw}
+            if power is not None:
+                props['20'] = power
+            await self._command_locked(props)
 
 async def async_setup_entry(hass, entry):
     coordinator = EternityCoordinator(hass, entry)

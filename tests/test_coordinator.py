@@ -48,3 +48,29 @@ class CoordinatorTests(unittest.IsolatedAsyncioTestCase):
     async def test_capture_no_identifiers_or_timestamps(self):
         c,d=self.make();d._cached_state['updated_at']=123;await c.capture('test')
         self.assertEqual(set(c.programs['test']),{'20','104','106'})
+    async def test_program_transform_reads_latest_report_under_lock(self):
+        c,d=self.make()
+        async def update(props): d._cached_state.update(props)
+        d.async_set_properties.side_effect=update
+        def dim(raw): return raw[:8]+'01f4'+raw[12:]
+        with patch.object(asyncio,'sleep',new=AsyncMock()):
+            await c.update_program(dim)
+        self.assertEqual(d._cached_state['106'],'3200000a01f4')
+        self.assertTrue(d._cached_state['20'])
+        self.assertEqual(d._cached_state['104'],'1'*56)
+        d.async_set_properties.assert_awaited_once_with({'106':'3200000a01f4'})
+    async def test_concurrent_transforms_do_not_lose_fields(self):
+        c,d=self.make()
+        async def update(props): d._cached_state.update(props)
+        d.async_set_properties.side_effect=update
+        with patch.object(asyncio,'sleep',new=AsyncMock()):
+            await asyncio.gather(
+                c.update_program(lambda raw:raw[:2]+'05'+raw[4:]),
+                c.update_program(lambda raw:raw[:4]+'0208'+raw[8:]))
+        self.assertEqual(d._cached_state['106'],'3205020803e8')
+    async def test_invalid_transform_does_not_write(self):
+        c,d=self.make()
+        def invalid(raw): raise ValueError('Invalid edit')
+        with self.assertRaisesRegex(HAError,'Invalid edit'):
+            await c.update_program(invalid)
+        d.async_set_properties.assert_not_awaited()

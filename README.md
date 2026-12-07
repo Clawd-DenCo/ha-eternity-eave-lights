@@ -2,11 +2,15 @@
 
 Home Assistant local companion for Enbrighten Eternity controllers, using an
 existing **tuya-local** connection. No second LAN socket, cloud login or copied
-local key is required. Version 0.2 replaces the old cloud-only companion.
+local key is required. Version 0.2 replaced the old cloud-only companion. Version 0.3 adds app-captured
+effect selectors and explicit colour palettes; see qualification limits below.
 
 ## Controls
 
-- RGB colour and brightness for the verified Eternity solid-colour format.
+- RGB colour and brightness, retaining the current app-observed effect and speed.
+- Twenty-one app-labelled native effects in the light effect dropdown.
+- Ordered one-to-six-colour palettes via `eternity_eave_lights.set_palette`.
+- A raw effect-speed slider and `eternity_eave_lights.set_speed` (10–1000).
 - Brightness changes preserve an existing scene's entire mode/colour tail.
 - Per-lamp enable switches sized from the device's reported mask (not fixed at 24).
 - Persistent named program capture and exact replay of mode, lamp mask and power.
@@ -33,10 +37,12 @@ values: writes must be echoed in the device cache within ten seconds or the
 service raises an error. This is protocol acknowledgement, not proof of physical
 colour. Camera checks are still required for hardware qualification.
 
-This is **not yet a claim of full vendor-app parity**. Arbitrary per-lamp RGB
-painting, undocumented effect identifiers/speed ranges and UI palette editing
-are not fabricated. Captured programs can be replayed losslessly; enable masks
-are independent of colour. Animated modes do not pretend to have one RGB colour.
+This is **not yet a claim of full vendor-app parity**. Native effect selectors,
+speed endpoints and explicit palette records now have paired app observations.
+Arbitrary per-lamp RGB painting, white-temperature records, custom-template
+editing and a dedicated palette-editor dashboard remain unqualified. Captured
+programs can be replayed losslessly; enable masks are independent of colour.
+Multicolour palettes do not pretend to have one RGB colour.
 
 ## Tests
 
@@ -89,3 +95,31 @@ DP106 values for one named effect at a time, two speed settings, a two-colour
 palette and one individually painted lamp; always capture and restore the exact
 starting mode and enable mask. Different Enbrighten product families use different
 formats. Do not guess effect IDs from another controller or sweep unknown values.
+
+
+### Version 0.3 native controls — development qualification
+
+Direct paired app changes identified all 21 effect selectors (list order is not
+selector order), a 10–1000 raw speed field, and ordered explicit RGB records.
+App minimum corresponds to raw 10 and maximum to raw 1000. Intermediate app
+percentages were approximate, so the slider intentionally exposes raw values
+rather than claiming an exact vendor percentage conversion.
+
+The explicit-colour frame retains its effect selector: it is not necessarily a
+static solid mode. Editing RGB must not silently clear the effect or speed.
+`set_palette` accepts `colours`, a list of one to six RGB triplets; `set_speed`
+accepts integer `value`. Both preserve power, enabled lamps, brightness and other
+unmodified fields. Standard light turn-on still powers the light on. Selecting a
+saved program preserves its earlier replay behavior and takes precedence over a
+native effect with the same name.
+
+Owner-assisted captures cover palette counts **1, 2, 3 and 6**. Four- and
+five-colour encodings are covered by synthetic tests only until hardware-tested.
+New tests use synthetic values and lightweight entity/coordinator contracts,
+not a complete Home Assistant runtime. Source tests do not establish deployment,
+service registration or successful physical replay of the newly generated frames.
+
+Earlier manufacturer-schema blockers recorded above are historical: effect,
+speed and palette fields now have app-paired evidence. Per-lamp painting and
+white-temperature formats still need their own observations. Do not extrapolate
+unobserved record types or brute-force unknown selectors.

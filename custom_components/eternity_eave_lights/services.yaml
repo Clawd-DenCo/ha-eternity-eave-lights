@@ -22,3 +22,32 @@ capture_program:
       required: true
       selector:
         text:
+
+set_speed:
+  name: Set Eternity effect speed
+  description: Raw device speed, preserving effect, palette, brightness and power. App slider endpoints correspond to 10 and 1000; intermediate percentage scaling is not claimed.
+  target:
+    entity:
+      integration: eternity_eave_lights
+      domain: light
+  fields:
+    value:
+      required: true
+      selector:
+        number:
+          min: 10
+          max: 1000
+          step: 1
+set_palette:
+  name: Set Eternity colour palette
+  description: Set 1 to 6 ordered RGB triplets, preserving effect, speed, brightness and power. Four- and five-colour counts still require hardware qualification.
+  target:
+    entity:
+      integration: eternity_eave_lights
+      domain: light
+  fields:
+    colours:
+      required: true
+      example: '[[0, 255, 0], [0, 0, 255], [255, 0, 0]]'
+      selector:
+        object:
