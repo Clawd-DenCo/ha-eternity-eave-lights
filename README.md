@@ -66,3 +66,8 @@ solid command failed strict acknowledgement and is under investigation; do not
 assume all brightness/colour combinations are qualified. A controller echo is
 not a calibrated luminance measurement. Per-lamp physical index calibration,
 arbitrary per-lamp RGB and effect editing remain unfinished.
+
+A subsequent bounded run passed **20 alternating full/mid-brightness solid
+commands** with reported-state verification and final original-program
+restoration. The earlier acknowledgement timeout remains recorded rather than
+being silently reclassified as success.
