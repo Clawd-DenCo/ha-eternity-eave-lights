@@ -153,3 +153,24 @@ establish immediate colour settling; animation timing and complete UI parity
 remain development work. White-temperature records, template editing and
 per-lamp RGB painting remain unqualified; the observed app UI demonstrates
 per-lamp enable masks, not necessarily arbitrary per-lamp RGB painting.
+
+### White preset development (not yet deployed)
+
+Paired vendor-app temperature-only changes establish three exact opaque records:
+2200K, 2700K and 6000K. The source now includes a bounded
+`eternity_eave_lights.set_white_preset` service with a `kelvin` selector for
+these captured values. It replaces the palette with one white record, retaining
+effect, speed, brightness, power and lamp mask. It does not select Solid, infer
+RGBW channel semantics, interpolate temperatures or claim calibrated Kelvin output.
+Unknown white records remain lossless; they are not misrepresented as RGB.
+
+This service is **source-tested only**, not deployed or physically replay-qualified.
+Live Home Assistant remains on the earlier v0.3 build while interactive app
+calibration is active; no restart or competing light write was performed.
+3000K, 4000K and 5000K still need paired captures. Custom Template placement
+(including the protected seasonal capture), palette-editor UI and full
+animation/reconnect qualification remain unfinished. A saved HA program is
+not proof of a vendor-app Custom Template.
+
+The current source suite has **47 offline tests**, including eight white lookup
+and entity-contract tests. These do not establish service registration in live HA.

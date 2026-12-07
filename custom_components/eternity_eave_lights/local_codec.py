@@ -24,6 +24,10 @@ EFFECTS = {'Blocking': 12,
  'Wave Chase': 4,
  'Vibe': 17}
 
+# Exact app-paired records, not a proven RGBW model or Kelvin interpolation.
+WHITE_PRESETS = {2200: 'ff000000', 2700: '94004a20', 6000: '21308048'}
+
+
 def decode(raw):
     if not isinstance(raw, str) or not re.fullmatch(r'[0-9a-fA-F]{12}(?:[0-9a-fA-F#]{1,243})?', raw):
         raise ValueError('Invalid Eternity mode envelope')
@@ -44,6 +48,11 @@ def decode(raw):
                                  for record in records]
             if len(records) == 1:
                 result['rgb'] = result['palette'][0]
+    result['white_kelvin'] = None
+    if result['mode'] == 'ff':
+        result['white_kelvin'] = next(
+            (kelvin for kelvin, record in WHITE_PRESETS.items()
+             if tail.lower() == '0#' + record), None)
     return result
 
 def brightness(raw, value):
@@ -86,6 +95,17 @@ def speed(raw, value):
     if isinstance(value, bool) or not isinstance(value, int) or not 10 <= value <= 1000:
         raise ValueError('Effect speed must be an integer from 10 to 1000')
     return raw[:4] + f'{value:04x}' + raw[8:]
+
+
+def white_preset(raw, kelvin):
+    """Replace palette with an observed app white, retaining effect/speed/level.
+
+    This does not imply arbitrary Kelvin support or select the Solid effect.
+    """
+    _editable(raw)
+    if isinstance(kelvin, bool) or not isinstance(kelvin, int) or kelvin not in WHITE_PRESETS:
+        raise ValueError('White preset has no paired app capture')
+    return 'ff' + raw[2:12] + '0#' + WHITE_PRESETS[kelvin]
 
 
 def palette(raw, colours):

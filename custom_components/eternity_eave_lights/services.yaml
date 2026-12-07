@@ -51,3 +51,23 @@ set_palette:
       example: '[[0, 255, 0], [0, 0, 255], [255, 0, 0]]'
       selector:
         object:
+
+set_white_preset:
+  name: Set Eternity white preset
+  description: Exact app-captured white record replacing the palette, preserving effect, speed, brightness, power and lamp mask. No Kelvin interpolation.
+  target:
+    entity:
+      integration: eternity_eave_lights
+      domain: light
+  fields:
+    kelvin:
+      required: true
+      selector:
+        select:
+          options:
+            - label: 2200K
+              value: '2200'
+            - label: 2700K
+              value: '2700'
+            - label: 6000K
+              value: '6000'

@@ -3,7 +3,7 @@ import voluptuous as vol
 from homeassistant.components.light import LightEntity, ColorMode, LightEntityFeature
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from homeassistant.helpers import entity_platform
-from .local_codec import decode, brightness, palette, effect, speed, EFFECTS
+from .local_codec import decode, brightness, palette, effect, speed, white_preset, EFFECTS, WHITE_PRESETS
 
 async def async_setup_entry(hass, entry, async_add_entities):
     async_add_entities([EternityLight(entry.runtime_data)])
@@ -12,6 +12,8 @@ async def async_setup_entry(hass, entry, async_add_entities):
     platform.async_register_entity_service('apply_program', {vol.Required('program'): str}, 'async_apply_program')
     platform.async_register_entity_service('set_palette', {vol.Required('colours'): [[vol.All(int, vol.Range(min=0, max=255))]]}, 'async_set_palette')
     platform.async_register_entity_service('set_speed', {vol.Required('value'): vol.All(int, vol.Range(min=10, max=1000))}, 'async_set_speed')
+
+    platform.async_register_entity_service('set_white_preset', {vol.Required('kelvin'): vol.Any(vol.All(int, vol.In(list(WHITE_PRESETS))), vol.All(str, vol.In([str(k) for k in WHITE_PRESETS]), vol.Coerce(int)))}, 'async_set_white_preset')
 
 class EternityLight(CoordinatorEntity, LightEntity):
     _attr_has_entity_name = True
@@ -50,6 +52,8 @@ class EternityLight(CoordinatorEntity, LightEntity):
         await self.coordinator.command({'106': program})
     async def async_set_palette(self, colours):
         await self.coordinator.update_program(lambda raw: palette(raw, colours))
+    async def async_set_white_preset(self, kelvin):
+        await self.coordinator.update_program(lambda raw: white_preset(raw, kelvin))
     async def async_set_speed(self, value):
         await self.coordinator.update_program(lambda raw: speed(raw, value))
     async def async_turn_on(self, **kwargs):

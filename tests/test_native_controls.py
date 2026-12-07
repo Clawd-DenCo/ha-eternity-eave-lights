@@ -82,7 +82,7 @@ def light_class():
     tree = ast.parse((ROOT / 'light.py').read_text())
     cls = next(x for x in tree.body if isinstance(x, ast.ClassDef))
     cls.bases = [ast.Name(id='object', ctx=ast.Load())]
-    ns = {key: getattr(c, key) for key in ('decode', 'brightness', 'palette', 'effect', 'speed', 'EFFECTS')}
+    ns = {key: getattr(c, key) for key in ('decode', 'brightness', 'palette', 'effect', 'speed', 'white_preset', 'EFFECTS')}
     ns.update(ColorMode=SimpleNamespace(RGB='rgb', BRIGHTNESS='brightness'),
               LightEntityFeature=SimpleNamespace(EFFECT=4))
     exec(compile(ast.fix_missing_locations(ast.Module(body=[cls], type_ignores=[])),
