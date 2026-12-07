@@ -230,3 +230,9 @@ including template replay, no-overwrite, validation and storage-failure contract
 Lamp switches now use the same fresh-status acknowledgement path as light writes,
 not a matching stale mask cache. Full animation timing, arbitrary network-loss
 recovery and complete vendor-app template parity remain unqualified.
+
+A supported reload of the matching **tuya-local transport entry** also passed:
+the shared connection reloaded, one White service call succeeded with fresh
+full-status verification, and the fresh pre-test program/mask/power baseline
+was restored. This qualifies that supported reconnect path, not arbitrary
+network loss, controller reboot, or firmware behavior.
