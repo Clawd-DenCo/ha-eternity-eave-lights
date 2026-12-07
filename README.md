@@ -5,6 +5,15 @@ existing **tuya-local** connection. No second LAN socket, cloud login or copied
 local key is required. Version 0.2 replaced the old cloud-only companion. Version 0.3 adds app-captured
 effect selectors and explicit colour palettes; see qualification limits below.
 
+## Current scope summary
+
+The deployed development integration includes native effects, ordered RGB
+palettes, six exact White presets, enable masks, HA-only mask/full templates,
+and the responsive control card described below. Earlier qualification notes
+are historical milestones, not a claim that later-added controls are missing.
+Vendor-app template storage remains distinct and is not implemented. Physical
+motion and colourimetry must not be inferred from reported-state checks.
+
 ## Controls
 
 - RGB colour and brightness, retaining the current app-observed effect and speed.
@@ -279,3 +288,21 @@ raw non-ASCII bytes. The synthetic browser suite also checks the rendered
 punctuation: **31 assertions passed under a deliberately Windows-1252 page and
 script response**, alongside **57 Python tests**. Use a new resource version
 when deploying this correction so clients fetch the corrected script.
+
+### Capture persistence safety
+
+Named program capture, like HA template saving, refuses an existing name;
+use a new name rather than overwriting a preserved baseline. Capture is serialized
+with companion writes. A complete reported power/program/mask is required, and
+in-memory captures change only after storage succeeds. This prevents a failed
+save from advertising an unpersisted program. It does not make cached reported
+state a fresh hardware acknowledgement or prevent changes from an external app.
+
+Direct regression coverage is now **61 offline tests**, including duplicate
+capture refusal, same-name concurrency, incomplete state and storage failure.
+
+The capture-safety change was deployed and verified after one normal Core
+restart. A duplicate preserved-program capture was explicitly refused by the
+running integration. Program and template store bytes and reported
+power/program/mask remained unchanged. No physical light commands were issued
+for this check. This is direct verification, not independent review.

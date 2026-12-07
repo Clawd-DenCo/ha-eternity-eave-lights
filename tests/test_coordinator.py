@@ -95,3 +95,25 @@ class CoordinatorTests(unittest.IsolatedAsyncioTestCase):
         d._retry_on_failed_connection=AsyncMock(return_value={'dps':{'20':True}})
         with patch.object(asyncio,'sleep',new=AsyncMock()):
             with self.assertRaises(HAError):await c.command({'106':'3200000a03e8'})
+    async def test_capture_never_overwrites_protected_program(self):
+        c,d=self.make();c.programs={'Protected scene':{'106':'protected'}};c.store.async_save=AsyncMock()
+        with self.assertRaisesRegex(HAError,'already exists'): await c.capture(' Protected scene ')
+        self.assertEqual(c.programs,{'Protected scene':{'106':'protected'}})
+        c.store.async_save.assert_not_awaited();d.async_set_properties.assert_not_awaited()
+    async def test_capture_disk_failure_keeps_memory_unchanged(self):
+        c,d=self.make();c.programs={'Protected scene':{'106':'protected'}}
+        c.store.async_save=AsyncMock(side_effect=OSError('disk failure'))
+        with self.assertRaises(OSError): await c.capture('new baseline')
+        self.assertNotIn('new baseline',c.programs)
+        self.assertEqual(c.programs['Protected scene'],{'106':'protected'})
+    async def test_concurrent_capture_same_name_has_one_winner(self):
+        c,d=self.make();c.store.async_save=AsyncMock()
+        results=await asyncio.gather(c.capture('same'),c.capture('same'),return_exceptions=True)
+        self.assertEqual(sum(isinstance(x,HAError) for x in results),1)
+        c.store.async_save.assert_awaited_once()
+        d.async_set_properties.assert_not_awaited()
+    async def test_capture_refuses_incomplete_restore_state(self):
+        for key,value in [('20',None),('104',''),('104','10x')]:
+            c,d=self.make();c.store.async_save=AsyncMock();d._cached_state[key]=value
+            with self.assertRaisesRegex(HAError,'valid reported'): await c.capture('invalid')
+            c.store.async_save.assert_not_awaited()

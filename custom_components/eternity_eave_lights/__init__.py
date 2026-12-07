@@ -38,11 +38,19 @@ class EternityCoordinator(DataUpdateCoordinator):
         name = name.strip()
         if not name or len(name) > 80:
             raise HomeAssistantError("Program name must contain 1 to 80 characters")
-        state = self.reported()
-        decode(state.get("106"))
-        self.programs[name] = {k:v for k,v in state.items() if k in ("20","104","106")}
-        await self.store.async_save(self.programs)
-        await self.async_request_refresh()
+        async with self.lock:
+            if name in self.programs:
+                raise HomeAssistantError("Program already exists; overwriting is not allowed")
+            state = self.reported()
+            decode(state.get("106"))
+            mask = state.get("104")
+            if not isinstance(state.get("20"), bool) or not isinstance(mask, str) or not mask or set(mask) - set("01"):
+                raise HomeAssistantError("No valid reported power state and lamp mask")
+            updated = {**self.programs, name: {k: state[k] for k in ("20", "104", "106")}}
+            # Publish only after persistence succeeds; never replace a capture.
+            await self.store.async_save(updated)
+            self.programs = updated
+            await self.async_request_refresh()
 
     async def save_template(self, name, kind='mask', program_name=None):
         """HA-only templates; never write vendor-app template storage."""
