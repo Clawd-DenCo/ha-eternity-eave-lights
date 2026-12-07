@@ -236,3 +236,36 @@ the shared connection reloaded, one White service call succeeded with fresh
 full-status verification, and the fresh pre-test program/mask/power baseline
 was restored. This qualifies that supported reconnect path, not arbitrary
 network loss, controller reboot, or firmware behavior.
+
+### Refined control interface
+
+The card now groups everyday controls first: a single power button, a staged
+0–100% brightness slider, named White presets with illustrative swatches, and
+a separate ordered-colour editor. Only the chosen number of colour pickers is
+shown. Current effect, brightness and raw speed load from reported HA state;
+background updates retain unsent edits. The editor initially opens the reported
+white/RGB mode.
+
+Saved HA templates and individual lamps expand on demand. Template saving
+defaults to full-state, explains lamp-only versus full-state replay, rejects empty
+and duplicate names, and never replaces an existing template. Saving captures
+the reported device state, not unapplied editor drafts.
+
+Controls have explicit labels, keyboard focus outlines, touch-sized buttons,
+theme-aware colours and visible pending/error feedback. Commands are disabled
+while a request is pending or the light is unavailable; missing scoped lamp
+entities cannot be operated. Speed remains the honest raw controller scale,
+not an invented vendor percentage.
+
+When updating the JavaScript, change the resource URL query version and refresh
+the dashboard to avoid stale browser caches. No HA restart is needed for this
+frontend-only update. An optional card `title` overrides “Eternity lights”.
+
+Browser regression contracts are in `tests/card-browser.js`: load the card and
+that script in a local synthetic HTML page, then call
+`await runEternityCardTests()`. The function uses mock HA states/services only
+and must not be wired to a live HA service connection. Direct verification:
+28 browser assertions and the existing 56 Python tests passed. Layout was
+checked at 320px/390px phone and 1280px desktop viewport sizes; the authenticated
+HA dashboard rendered the updated resource at 390px with no document overflow.
+These checks do not requalify physical lighting output.
