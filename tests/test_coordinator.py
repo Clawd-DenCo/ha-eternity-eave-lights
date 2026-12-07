@@ -22,7 +22,10 @@ exec(compile(ast.Module(body=[n for n in tree.body if isinstance(n,ast.ClassDef)
 Coordinator=namespace['EternityCoordinator']
 class CoordinatorTests(unittest.IsolatedAsyncioTestCase):
     def make(self):
-        device=SimpleNamespace(_cached_state={'20':True,'106':'3200000a03e8','104':'1'*56},async_set_properties=AsyncMock())
+        device=SimpleNamespace(_running=True,_api_lock=asyncio.Lock(),_cached_state={'20':True,'106':'3200000a03e8','104':'1'*56},async_set_properties=AsyncMock())
+        device._refresh_cached_state=lambda: {'dps': dict(device._cached_state)}
+        async def read_status(func, message): return func()
+        device._retry_on_failed_connection=AsyncMock(side_effect=read_status)
         entry=SimpleNamespace(data={'device_id':'test'},entry_id='test')
         hass=SimpleNamespace(data={'tuya_local':{'test':{'device':device}}})
         return Coordinator(hass,entry),device
@@ -37,7 +40,7 @@ class CoordinatorTests(unittest.IsolatedAsyncioTestCase):
     async def test_no_ack_is_error_not_success(self):
         c,d=self.make()
         with patch.object(asyncio,'sleep',new=AsyncMock()):
-            with self.assertRaisesRegex(HAError,'did not report'): await c.command({'106':'3200000a00fa'})
+            with self.assertRaisesRegex(HAError,'did not freshly report'): await c.command({'106':'3200000a00fa'})
         d.async_set_properties.assert_awaited_once()
     async def test_capture_rejects_empty_name(self):
         c,d=self.make()
@@ -74,3 +77,21 @@ class CoordinatorTests(unittest.IsolatedAsyncioTestCase):
         with self.assertRaisesRegex(HAError,'Invalid edit'):
             await c.update_program(invalid)
         d.async_set_properties.assert_not_awaited()
+
+    async def test_old_matching_cache_is_not_an_ack(self):
+        c,d=self.make()
+        d._retry_on_failed_connection=AsyncMock(return_value={'dps':{'106':'3205000a03e8'}})
+        with patch.object(asyncio,'sleep',new=AsyncMock()):
+            with self.assertRaisesRegex(HAError,'did not freshly report'):
+                await c.command({'106':'3200000a03e8'})
+        d.async_set_properties.assert_awaited_once()
+    async def test_inactive_receive_monitor_refuses_before_write(self):
+        c,d=self.make();d._running=False
+        with self.assertRaisesRegex(HAError,'monitor is not running'):
+            await c.command({'106':'3200000a03e8'})
+        d.async_set_properties.assert_not_awaited()
+    async def test_unrelated_fresh_dp_does_not_ack_missing_program(self):
+        c,d=self.make()
+        d._retry_on_failed_connection=AsyncMock(return_value={'dps':{'20':True}})
+        with patch.object(asyncio,'sleep',new=AsyncMock()):
+            with self.assertRaises(HAError):await c.command({'106':'3200000a03e8'})

@@ -43,15 +43,28 @@ class EternityCoordinator(DataUpdateCoordinator):
         await self.async_request_refresh()
 
     async def _command_locked(self, props):
-        await self.device().async_set_properties(props)
+        device = self.device()
+        if not device._running:
+            raise HomeAssistantError('Tuya receive monitor is not running; wait for Home Assistant startup')
+        await device.async_set_properties(props)
+        # A matching old cache value is not a write acknowledgement. Read full
+        # device status through the SAME shared transport lock, never a second
+        # socket, and compare this fresh reply rather than a pending overlay.
+        deadline = asyncio.get_running_loop().time() + 60
         for _ in range(40):
             await asyncio.sleep(.25)
-            state = self.reported()
-            if all(state.get(k) == v for k, v in props.items()):
+            async with device._api_lock:
+                reply = await device._retry_on_failed_connection(
+                    device._refresh_cached_state, 'Failed to verify Eternity device state'
+                )
+            reported = reply.get('dps', {}) if isinstance(reply, dict) else {}
+            if all(k in reported and reported[k] == v for k, v in props.items()):
                 await self.async_request_refresh()
                 return
+            if asyncio.get_running_loop().time() >= deadline:
+                break
         await self.async_request_refresh()
-        raise HomeAssistantError('Controller did not report the requested values; inspect lights before retrying')
+        raise HomeAssistantError('Controller did not freshly report the requested values; inspect lights before retrying')
 
     async def command(self, props):
         async with self.lock:

@@ -33,8 +33,10 @@ the light's unique ID is preserved. The official Tuya power entity is untouched.
 
 The transport adapter depends on tuya-local's internal device cache and should
 be requalified after its upgrades. It deliberately excludes pending command
-values: writes must be echoed in the device cache within ten seconds or the
-service raises an error. This is protocol acknowledgement, not proof of physical
+values: writes are checked against a fresh full status reply using the same
+transport lock. An old matching cache value is not success. Commands are refused
+before the shared receive monitor starts; bounded verification failures raise an
+error rather than retrying the write. This is protocol acknowledgement, not proof of physical
 colour. Camera checks are still required for hardware qualification.
 
 This is **not yet a claim of full vendor-app parity**. Native effect selectors,
