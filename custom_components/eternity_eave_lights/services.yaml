@@ -77,3 +77,36 @@ set_white_preset:
               value: '5000'
             - label: 6000K
               value: '6000'
+
+save_template:
+  name: Save HA custom template
+  description: Create a new HA-only mask or full-state template. Never modifies vendor-app templates or overwrites an existing HA template. Optionally copy an existing saved program unchanged.
+  target:
+    entity:
+      integration: eternity_eave_lights
+      domain: light
+  fields:
+    name:
+      required: true
+      selector:
+        text:
+    kind:
+      default: mask
+      selector:
+        select:
+          options: [mask, full]
+    program_name:
+      selector:
+        text:
+apply_template:
+  name: Apply HA custom template
+  description: Replay a stored HA template with fresh device acknowledgement. Full templates include power; mask-only templates leave colour, effect, speed and power unchanged.
+  target:
+    entity:
+      integration: eternity_eave_lights
+      domain: light
+  fields:
+    name:
+      required: true
+      selector:
+        text:

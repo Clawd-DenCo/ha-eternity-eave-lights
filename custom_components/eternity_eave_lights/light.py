@@ -15,6 +15,9 @@ async def async_setup_entry(hass, entry, async_add_entities):
 
     platform.async_register_entity_service('set_white_preset', {vol.Required('kelvin'): vol.Any(vol.All(int, vol.In(list(WHITE_PRESETS))), vol.All(str, vol.In([str(k) for k in WHITE_PRESETS]), vol.Coerce(int)))}, 'async_set_white_preset')
 
+    platform.async_register_entity_service('save_template', {vol.Required('name'): str, vol.Optional('kind', default='mask'): vol.In(['mask', 'full']), vol.Optional('program_name'): str}, 'async_save_template')
+    platform.async_register_entity_service('apply_template', {vol.Required('name'): str}, 'async_apply_template')
+
 class EternityLight(CoordinatorEntity, LightEntity):
     _attr_has_entity_name = True
     _attr_name = 'Full Color'
@@ -45,6 +48,10 @@ class EternityLight(CoordinatorEntity, LightEntity):
     @property
     def extra_state_attributes(self):
         return {'program': self.coordinator.data.get('106'), 'lamp_mask': self.coordinator.data.get('104'), 'state_source':'device_reported', 'palette':decode(self.coordinator.data.get('106'))['palette'], 'effect_speed_raw':decode(self.coordinator.data.get('106'))['speed'], 'native_effect':decode(self.coordinator.data.get('106'))['effect'], 'white_kelvin':decode(self.coordinator.data.get('106'))['white_kelvin']}
+    async def async_save_template(self, name, kind='mask', program_name=None):
+        await self.coordinator.save_template(name, kind, program_name)
+    async def async_apply_template(self, name):
+        await self.coordinator.apply_template(name)
     async def async_capture_program(self, name):
         await self.coordinator.capture(name)
     async def async_apply_program(self, program):

@@ -24,14 +24,6 @@ class LampSwitch(CoordinatorEntity, SwitchEntity):
         # Serialize read-modify-write with all other commands to avoid lost bits.
         async with self.coordinator.lock:
             value=mask(self.coordinator.reported().get('104'),self.index,enabled)
-            await self.coordinator.device().async_set_properties({'104':value})
-            import asyncio
-            from homeassistant.exceptions import HomeAssistantError
-            for _ in range(40):
-                await asyncio.sleep(.25)
-                if self.coordinator.reported().get('104')==value:
-                    await self.coordinator.async_request_refresh()
-                    return
-            raise HomeAssistantError('Lamp mask was not acknowledged by controller')
+            await self.coordinator._command_locked({'104': value})
     async def async_turn_on(self,**kwargs): await self.set_enabled(True)
     async def async_turn_off(self,**kwargs): await self.set_enabled(False)

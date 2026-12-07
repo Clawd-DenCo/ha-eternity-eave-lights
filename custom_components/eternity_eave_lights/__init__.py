@@ -17,6 +17,8 @@ class EternityCoordinator(DataUpdateCoordinator):
         self.lock = asyncio.Lock()
         self.store = Store(hass, 1, "eternity_programs_" + entry.entry_id)
         self.programs = {}
+        self.template_store = Store(hass, 1, "eternity_templates_" + entry.entry_id)
+        self.templates = {}
 
     def device(self):
         data = self.hass.data.get('tuya_local', {}).get(self.entry.data['device_id'], {})
@@ -41,6 +43,37 @@ class EternityCoordinator(DataUpdateCoordinator):
         self.programs[name] = {k:v for k,v in state.items() if k in ("20","104","106")}
         await self.store.async_save(self.programs)
         await self.async_request_refresh()
+
+    async def save_template(self, name, kind='mask', program_name=None):
+        """HA-only templates; never write vendor-app template storage."""
+        name = name.strip()
+        if not name or len(name) > 80 or kind not in ('mask', 'full'):
+            raise HomeAssistantError('Template requires a name and mask/full kind')
+        async with self.lock:
+            if name in self.templates:
+                raise HomeAssistantError('Template already exists; overwriting is not allowed')
+            state = dict(self.programs[program_name]) if program_name in self.programs else self.reported()
+            if program_name is not None and program_name not in self.programs:
+                raise HomeAssistantError('Saved source program does not exist')
+            lamp_mask = state.get('104')
+            if not isinstance(lamp_mask, str) or not lamp_mask or set(lamp_mask) - set('01'):
+                raise HomeAssistantError('No valid reported lamp mask')
+            props = {'104': lamp_mask}
+            if kind == 'full':
+                decode(state.get('106'))
+                if not isinstance(state.get('20'), bool):
+                    raise HomeAssistantError('No valid power state')
+                props.update({'106': state['106'], '20': state['20']})
+            updated = {**self.templates, name: {'kind': kind, 'props': props}}
+            await self.template_store.async_save(updated)
+            self.templates = updated
+            await self.async_request_refresh()
+
+    async def apply_template(self, name):
+        async with self.lock:
+            if name not in self.templates:
+                raise HomeAssistantError('Unknown HA template')
+            await self._command_locked(dict(self.templates[name]['props']))
 
     async def _command_locked(self, props):
         device = self.device()
@@ -90,6 +123,7 @@ async def async_setup_entry(hass, entry):
     except ValueError as err:
         raise ConfigEntryNotReady('No valid local mode reported') from err
     coordinator.programs = await coordinator.store.async_load() or {}
+    coordinator.templates = await coordinator.template_store.async_load() or {}
     if not coordinator.programs:
         await coordinator.capture("Original device program")
     entry.runtime_data = coordinator

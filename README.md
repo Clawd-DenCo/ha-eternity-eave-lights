@@ -154,28 +154,75 @@ remain development work. White-temperature records, template editing and
 per-lamp RGB painting remain unqualified; the observed app UI demonstrates
 per-lamp enable masks, not necessarily arbitrary per-lamp RGB painting.
 
-### White preset development (not yet deployed)
+### Six exact White presets (live development build)
 
-Paired vendor-app temperature-only changes establish three exact opaque records:
-2200K, 2700K, 3000K, 4000K, 5000K and 6000K. The source includes a bounded
-`eternity_eave_lights.set_white_preset` service with a `kelvin` selector for
-these captured values. It replaces the palette with one white record, retaining
-effect, speed, brightness, power and lamp mask. It does not select Solid, infer
-RGBW channel semantics, interpolate temperatures or claim calibrated Kelvin output.
-Unknown white records remain lossless; they are not misrepresented as RGB.
+Paired vendor-app temperature-only changes establish six opaque records:
+2200K, 2700K, 3000K, 4000K, 5000K and 6000K. The deployed
+`eternity_eave_lights.set_white_preset` service accepts only these values.
+It replaces the palette with one white record, retaining effect, speed,
+brightness, power and lamp mask. It does not select Solid, infer RGBW channel
+semantics, interpolate temperatures or claim calibrated Kelvin output.
+Unknown records remain lossless, not misrepresented as RGB. The reported
+`white_kelvin` attribute identifies an exact matched preset.
 
-This service is **source-tested only**, not deployed or physically replay-qualified.
-Live Home Assistant remains on the earlier v0.3 build while interactive app
-calibration is active; no restart or competing light write was performed.
-3000K, 4000K and 5000K still need paired captures. Custom Template placement
-(including the protected seasonal capture), palette-editor UI and full
-animation/reconnect qualification remain unfinished. A saved HA program is
-not proof of a vendor-app Custom Template.
+### HA Custom Templates and control card
 
-The current source suite has **49 offline tests**, including ten white lookup
-and entity-contract tests. These do not establish service registration in live HA.
+The companion now has a **separate HA-only Custom Template store and selector**.
+It does not create, rename or delete entries in the vendor app. Paired app
+observations demonstrated mask-only template replay; no vendor template-storage
+API is claimed. A full-state HA template retains the exact program, enable mask
+and power. A mask template changes enabled lamps only, retaining current colour,
+effect, speed, brightness and power. Names are limited to 80 characters and
+existing HA templates cannot be overwritten by `save_template`.
 
-All six named White preset records are now captured and source-tested. The
-reported `white_kelvin` attribute identifies an exact matched preset without
-inventing continuous colour-temperature support. Activation and physical replay
-remain pending while owner-assisted template calibration continues.
+Services on the companion light:
+- `save_template`: `name`, `kind` (`mask` or `full`, default `mask`), optional
+  `program_name` to copy a previously captured program without changing it.
+- `apply_template`: `name`. Full-state replay includes the saved power state.
+
+For example, copying a protected saved program into a same-named full-state
+HA template leaves the original saved program untouched. This is explicitly
+**not a vendor-app template entry**.
+
+`dashboard/eternity-card.js` provides native effect selection, brightness,
+raw speed, six exact White buttons, a one-to-six ordered RGB palette editor,
+HA template save/replay and numbered lamp enable controls. Palette changes are
+staged locally until Apply; status reports errors rather than claiming success.
+The card needs no third-party frontend libraries. Copy it to HA `www/`, register
+`/local/eternity-card.js?v=1` as a JavaScript module resource, then add a card:
+
+```yaml
+type: custom:eternity-card
+entity: light.your_eternity_light
+template_entity: select.your_custom_template_selector
+lamp_entities:
+  - switch.your_lamp_1
+  # Continue in controller-index order for every lamp.
+```
+
+Explicit lamp entity IDs scope the UI to one controller. Numbered grid positions
+are controller indices, not a verified physical arrangement. White and palette
+services preserve power; standard light effect/brightness actions power on.
+
+### Follow-up qualification
+
+All six White preset service calls passed fresh full-status verification and
+separate delayed HA state reads. Their effect, speed, brightness, mask and power
+were retained, and the newly captured pre-test baseline was restored. Camera
+frames were collected, but the daylight view did not expose the eave run clearly:
+**no visual Kelvin accuracy or colourimetric qualification is claimed**.
+
+HA mask and full-state template replay passed live checks. A saved program was
+copied exactly into a full-state HA template without modifying its original;
+separate template persistence and original-program preservation survived a
+supported companion reload. The card resource was served byte-for-byte and its
+dashboard configuration read back from HA. Browser tests on a synthetic HA state
+covered White, ordered palette, template save/apply, visible command errors,
+21 effect choices, 56 lamp buttons and a 390px layout without horizontal overflow.
+These synthetic browser journeys are not a logged-in HA frontend end-to-end test.
+
+The source suite now has **56 distinct offline tests** (lightweight HA stubs),
+including template replay, no-overwrite, validation and storage-failure contracts.
+Lamp switches now use the same fresh-status acknowledgement path as light writes,
+not a matching stale mask cache. Full animation timing, arbitrary network-loss
+recovery and complete vendor-app template parity remain unqualified.
