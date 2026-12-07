@@ -71,3 +71,21 @@ A subsequent bounded run passed **20 alternating full/mid-brightness solid
 commands** with reported-state verification and final original-program
 restoration. The earlier acknowledgement timeout remains recorded rather than
 being silently reclassified as success.
+
+
+### Reload qualification and remaining protocol work
+
+A supported config-entry reload retained the saved original program and exact
+reported mode, enable mask and power state. This is an integration-reload check,
+not a full-host reboot or disconnect/reconnect qualification.
+
+The official Tuya diagnostics for the tested product advertise only power,
+countdown and the generic write-only `control_data` function. They do not supply
+the DP106 effect/palette schema. The existing static codec and captured-scene
+replay must not be mistaken for that missing schema.
+
+To qualify native effect editing, collect paired vendor-app actions and reported
+DP106 values for one named effect at a time, two speed settings, a two-colour
+palette and one individually painted lamp; always capture and restore the exact
+starting mode and enable mask. Different Enbrighten product families use different
+formats. Do not guess effect IDs from another controller or sweep unknown values.
