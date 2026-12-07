@@ -115,8 +115,10 @@ unmodified fields. Standard light turn-on still powers the light on. Selecting a
 saved program preserves its earlier replay behavior and takes precedence over a
 native effect with the same name.
 
-Owner-assisted captures cover palette counts **1, 2, 3 and 6**. Four- and
-five-colour encodings are covered by synthetic tests only until hardware-tested.
+Owner-assisted captures cover palette counts **1, 2, 3 and 6**. Subsequent
+direct hardware checks generated four- and five-colour palettes and verified
+fresh device-status replies; camera snapshots showed multicolour output. This
+is not full temporal or colourimetric qualification of every effect/palette.
 New tests use synthetic values and lightweight entity/coordinator contracts,
 not a complete Home Assistant runtime. Source tests do not establish deployment,
 service registration or successful physical replay of the newly generated frames.
@@ -125,3 +127,29 @@ Earlier manufacturer-schema blockers recorded above are historical: effect,
 speed and palette fields now have app-paired evidence. Per-lamp painting and
 white-temperature formats still need their own observations. Do not extrapolate
 unobserved record types or brute-force unknown selectors.
+
+
+### Live follow-up verification
+
+Version 0.3 was deployed and its new services, 21 native effect choices and raw
+speed entity were verified in a running Home Assistant instance. **39 offline
+tests** pass. **28 live command/readback checks** passed after the acknowledgement
+fix: two-, four- and five-colour palettes; speed service maximum and number-slider
+minimum; all 21 named effect commands; standard RGB retaining the selected effect
+and speed; and exact saved-state restoration. This is direct verification, not
+an independent review or visual motion qualification of all 21 effects.
+
+A first attempt exposed a real acknowledgement defect: an old cache value could
+falsely look like a restored state while an earlier write was still settling.
+That attempt is recorded as a failure, not included in the passing count.
+Commands now refuse to run before the shared Tuya receive monitor starts and
+check a **fresh full status reply** under the existing transport lock. No second
+LAN connection, fabricated optimistic state or automatic write retry is used.
+
+Separate longer-settle solid-red and solid-blue trials were visually confirmed
+through the camera, followed by exact six-colour baseline restoration and a
+separate delayed state check. Camera frames during slow animated effects do not
+establish immediate colour settling; animation timing and complete UI parity
+remain development work. White-temperature records, template editing and
+per-lamp RGB painting remain unqualified; the observed app UI demonstrates
+per-lamp enable masks, not necessarily arbitrary per-lamp RGB painting.
