@@ -48,12 +48,13 @@ before the shared receive monitor starts; bounded verification failures raise an
 error rather than retrying the write. This is protocol acknowledgement, not proof of physical
 colour. Camera checks are still required for hardware qualification.
 
-This is **not yet a claim of full vendor-app parity**. Native effect selectors,
-speed endpoints and explicit palette records now have paired app observations.
-Arbitrary per-lamp RGB painting, white-temperature records, custom-template
-editing and a dedicated palette-editor dashboard remain unqualified. Captured
-programs can be replayed losslessly; enable masks are independent of colour.
-Multicolour palettes do not pretend to have one RGB colour.
+This is **not yet a claim of full vendor-app parity**. Native effects, speed
+endpoints, RGB palettes and six exact white records have paired app observations.
+HA-only templates and the dedicated dashboard are implemented and live-tested;
+they do not create vendor-app template entries. Arbitrary per-lamp RGB painting
+was not demonstrated by the app's numbered enable/disable controls and is not
+claimed. Captured programs replay losslessly; enable masks are independent of
+colour. Multicolour palettes do not pretend to have one RGB colour.
 
 ## Tests
 
@@ -101,11 +102,13 @@ countdown and the generic write-only `control_data` function. They do not supply
 the DP106 effect/palette schema. The existing static codec and captured-scene
 replay must not be mistaken for that missing schema.
 
-To qualify native effect editing, collect paired vendor-app actions and reported
-DP106 values for one named effect at a time, two speed settings, a two-colour
-palette and one individually painted lamp; always capture and restore the exact
-starting mode and enable mask. Different Enbrighten product families use different
-formats. Do not guess effect IDs from another controller or sweep unknown values.
+For additional protocol fields, collect paired vendor-app actions and reported
+DP106 values, changing one control at a time; always capture and restore a fresh
+starting mode, enable mask and power. The native effect/speed/palette captures
+and white records described below already exist. Numbered lamp controls
+established enable masks, not individual RGB painting. Different Enbrighten
+product families use different formats; do not guess selectors or sweep unknown
+values.
 
 
 ### Version 0.3 native controls — development qualification
@@ -132,9 +135,9 @@ New tests use synthetic values and lightweight entity/coordinator contracts,
 not a complete Home Assistant runtime. Source tests do not establish deployment,
 service registration or successful physical replay of the newly generated frames.
 
-Earlier manufacturer-schema blockers recorded above are historical: effect,
-speed and palette fields now have app-paired evidence. Per-lamp painting and
-white-temperature formats still need their own observations. Do not extrapolate
+Earlier manufacturer-schema blockers are historical: effect, speed, palette
+and the six exact white presets now have app-paired evidence. Arbitrary white
+interpolation and per-lamp RGB painting remain unsupported. Do not extrapolate
 unobserved record types or brute-force unknown selectors.
 
 
@@ -306,3 +309,27 @@ restart. A duplicate preserved-program capture was explicitly refused by the
 running integration. Program and template store bytes and reported
 power/program/mask remained unchanged. No physical light commands were issued
 for this check. This is direct verification, not independent review.
+
+### Evening physical observation follow-up
+
+After-dark observation made part of the eave run and its reflected light usable
+without changing camera settings. Separate 2200K and 6000K preset trials showed
+a visibly warmer versus cooler appearance on the visible illuminated surfaces.
+This supports distinct physical white output, not calibrated Kelvin accuracy,
+channel semantics or the visual accuracy of every intermediate preset.
+
+A known two-colour Vibe program was then observed in four spaced snapshots at
+each raw speed endpoint. Only the speed field changed between the two sets;
+program, mask and power were checked throughout. Visible green/blue regions
+changed position within each set, supporting actual animated two-colour output.
+Sparse snapshots do **not** establish relative speed, cycle duration, direction,
+or physical motion qualification of all 21 effects.
+
+Each white trial and the motion trial captured a new named baseline and restored
+its exact reported program/mask/power with three delayed checks. The restored
+white output was also viewed. The preserved Christmas capture was not replaced.
+No camera configuration, controller reset or HA restart was needed. Household
+images and raw state captures remain private. All 61 offline tests still pass;
+verification was direct, not independent review. Vendor-app-native template
+creation remains unresolved; the existing Christmas template is explicitly
+HA-only.
