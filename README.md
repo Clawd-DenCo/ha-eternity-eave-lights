@@ -333,3 +333,20 @@ images and raw state captures remain private. All 61 offline tests still pass;
 verification was direct, not independent review. Vendor-app-native template
 creation remains unresolved; the existing Christmas template is explicitly
 HA-only.
+
+### Solid one- versus two-colour physical check
+
+A later controlled check used the already app-observed palette format with
+Solid selected. A one-record green palette visibly produced green eave output;
+adding a second blue record produced distinct green and blue lamps along the
+visible eave section. Effect, raw speed, brightness, lamp mask and power were
+held constant between the palette targets. This is physical palette evidence,
+not merely an accepted-command echo. It does not establish complete lamp order,
+photometric accuracy or animation speed. Other illumination changed during the
+observation, so reflected-light brightness comparisons are not qualified.
+
+Each trial saved its own fresh baseline and restored the exact reported
+program, mask and power over three delayed reads. A final separate check matched
+the restored baseline and confirmed both protected Christmas records unchanged.
+No camera setting or HA restart was needed. All 61 offline tests pass; direct
+verification only. Vendor-app-native template storage remains unresolved.
