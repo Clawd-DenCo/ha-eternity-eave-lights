@@ -350,3 +350,23 @@ program, mask and power over three delayed reads. A final separate check matched
 the restored baseline and confirmed both protected Christmas records unchanged.
 No camera setting or HA restart was needed. All 61 offline tests pass; direct
 verification only. Vendor-app-native template storage remains unresolved.
+
+### Repeated raw-speed endpoint observation
+
+Two controlled Vibe comparisons retained the same green/blue palette, brightness,
+mask and power while changing only raw speed from 10 to 1000. Each endpoint was
+observed in 24 distinct camera images, about 1.1 seconds apart, spanning roughly
+26–28 seconds. Directly inspected frames and a fixed-strip normalized-RGB
+comparison showed substantially larger adjacent colour changes at 1000 in both
+runs. This supports a real change in sampled temporal output, beyond a reported
+speed echo; it is not a measured cycle frequency, linear speed ratio, percentage
+calibration or qualification of the other effects. Snapshot aliasing, automatic
+camera exposure and changing external illumination remain observation limits.
+
+Each comparison captured a separate fresh baseline and restored its exact
+program/mask/power over three delayed reads. A separate final check confirmed
+that baseline and both protected Christmas records were unchanged; restored
+multicolour output was viewed. No camera configuration or HA restart was needed.
+All 61 offline tests still pass. Verification was direct/main-only. Vendor-app
+native named-template storage remains unqualified; Pocket work stays queued
+under the integration-first requirement.
